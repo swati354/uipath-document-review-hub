@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { useBucketFile } from './useBucketFile';
 import { getContentType } from '@/lib/formatters';
 export interface DocumentContent {
@@ -31,12 +31,17 @@ export function useDocumentContent(options: UseDocumentContentOptions): UseDocum
   const [documents, setDocuments] = useState<DocumentContent[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Track URLs for cleanup
+  const urlsRef = useRef<string[]>([]);
   const fetchDocuments = useCallback(async () => {
     if (!enabled || !bucketId || !folderId || !paths.length) {
       return;
     }
     setLoading(true);
     setError(null);
+    // Cleanup previous URLs
+    urlsRef.current.forEach(url => URL.revokeObjectURL(url));
+    urlsRef.current = [];
     try {
       // Initialize documents array
       const initialDocs: DocumentContent[] = paths.map(path => ({
@@ -58,6 +63,7 @@ export function useDocumentContent(options: UseDocumentContentOptions): UseDocum
           });
           if (blob) {
             const url = URL.createObjectURL(blob);
+            urlsRef.current.push(url); // Track for cleanup
             const contentType = getContentType(path, blob.type);
             let textContent: string | undefined;
             if (contentType === 'text') {
@@ -107,15 +113,14 @@ export function useDocumentContent(options: UseDocumentContentOptions): UseDocum
   }, [bucketId, folderId, paths, enabled, fetchFileContent]);
   useEffect(() => {
     fetchDocuments();
-    // Cleanup URLs on unmount
-    return () => {
-      documents.forEach(doc => {
-        if (doc.url) {
-          URL.revokeObjectURL(doc.url);
-        }
-      });
-    };
   }, [fetchDocuments]);
+  // Cleanup URLs on unmount
+  useEffect(() => {
+    return () => {
+      urlsRef.current.forEach(url => URL.revokeObjectURL(url));
+      urlsRef.current = [];
+    };
+  }, []);
   return {
     documents,
     loading,
