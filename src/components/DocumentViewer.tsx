@@ -1,31 +1,20 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { FileText, Image, FileX, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Document, Page, pdfjs } from 'react-pdf';
 import type { DocumentContent } from '@/hooks/useDocumentContent';
-// Configure PDF.js worker - CRITICAL for PDF rendering
-pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 interface DocumentViewerProps {
   document: DocumentContent;
   className?: string;
 }
 /**
  * Component to intelligently render documents based on content type
- * Supports images, PDFs (via react-pdf), text files, and unknown types
+ * Supports images, PDFs (via object tag), text files, and unknown types
  */
 export function DocumentViewer({ document, className }: DocumentViewerProps) {
   const { path, url, contentType, loading, error, textContent } = document;
   const fileName = path.split('/').pop() || path;
-  // Cleanup object URL on unmount to prevent memory leaks
-  useEffect(() => {
-    return () => {
-      if (url) {
-        URL.revokeObjectURL(url);
-      }
-    };
-  }, [url]);
   const getIcon = () => {
     switch (contentType) {
       case 'image':
@@ -74,40 +63,24 @@ export function DocumentViewer({ document, className }: DocumentViewerProps) {
       case 'pdf':
         return (
           <div className="p-4">
-            <div className="border rounded-md bg-background">
-              <Document
-                file={url}
-                loading={
-                  <div className="flex items-center justify-center h-64 text-muted-foreground">
-                    <div className="text-center">
-                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-2"></div>
-                      <p className="text-sm">Loading PDF...</p>
-                    </div>
-                  </div>
-                }
-                error={
-                  <div className="text-center p-8">
-                    <FileText className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-                    <p className="text-muted-foreground mb-4">
-                      Failed to load PDF
-                    </p>
-                    <Button asChild variant="outline">
-                      <a href={url} download={fileName}>
-                        <Download className="h-4 w-4 mr-2" />
-                        Download PDF
-                      </a>
-                    </Button>
-                  </div>
-                }
-              >
-                <Page
-                  pageNumber={1}
-                  width={Math.min(600, window.innerWidth - 100)}
-                  renderTextLayer={false}
-                  renderAnnotationLayer={false}
-                />
-              </Document>
-            </div>
+            <object
+              data={url}
+              type="application/pdf"
+              className="w-full h-96 border rounded"
+            >
+              <div className="text-center p-8">
+                <FileText className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+                <p className="text-muted-foreground mb-4">
+                  PDF preview not available in this browser
+                </p>
+                <Button asChild variant="outline">
+                  <a href={url} download={fileName}>
+                    <Download className="h-4 w-4 mr-2" />
+                    Download PDF
+                  </a>
+                </Button>
+              </div>
+            </object>
           </div>
         );
       case 'text':

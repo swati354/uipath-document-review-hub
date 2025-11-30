@@ -1,35 +1,32 @@
 /**
- * Example Action Page
- *
- * Demonstrates how to build an Action App using the provided hooks and components.
- * The form renders immediately - no loading state needed.
+ * UiPath Document Review Hub - Main Action Page
+ * 
+ * A professional Action App for reviewing documents and entity data with
+ * structured feedback and approval/rejection outcomes.
  */
-
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useActionContext } from '@/hooks/useActionContext';
-import { OutcomeButtons } from '@/components/action/OutcomeButtons';
-import { ActionFormField, ReadOnlyField } from '@/components/action/ActionFormField';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useDocumentContent } from '@/hooks/useDocumentContent';
+import { useEntityRecords } from '@/hooks/useEntityRecords';
+import { DocumentViewer } from '@/components/DocumentViewer';
+import { EntityDataTable } from '@/components/EntityDataTable';
+import { ReviewSection } from '@/components/ReviewSection';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { FileCheck, AlertCircle, Beaker } from 'lucide-react';
-import { VBDataType } from '@/types/action-schema';
-
+import { FileText, Database, MessageSquare, AlertCircle, Beaker } from 'lucide-react';
 /**
- * Initial data for the form (shown before Action Center sends data)
+ * Initial data for development/preview mode
  */
 const INITIAL_DATA = {
-  applicantName: 'John Doe',
-  loanAmount: 50000,
-  creditScore: 720,
+  bucketId: 123456,
+  folderId: 789012,
+  path1: '/documents/invoice.pdf',
+  path2: '/documents/receipt.jpg',
+  path3: '/documents/notes.txt',
+  entityName: 'ReviewItems',
 };
-
 /**
- * Example Action App Page
- *
- * Pattern:
- * 1. Render form immediately with initialData
- * 2. When Action Center sends data, form updates automatically
- * 3. No loading state needed
+ * Main Action Page Component
  */
 export function ActionPage() {
   const {
@@ -42,135 +39,162 @@ export function ActionPage() {
   } = useActionContext({
     initialData: INITIAL_DATA,
   });
-
-  // Check if required outputs are filled
-  const isFormValid = formData.riskFactor !== undefined && formData.riskFactor !== '';
-
+  // Extract document paths from form data
+  const documentPaths = [
+    formData.path1,
+    formData.path2,
+    formData.path3,
+  ].filter(Boolean) as string[];
+  // Fetch document content
+  const {
+    documents,
+    loading: documentsLoading,
+    error: documentsError,
+  } = useDocumentContent({
+    bucketId: formData.bucketId as number,
+    folderId: formData.folderId as number,
+    paths: documentPaths,
+    enabled: hasActionCenterData && documentPaths.length > 0,
+  });
+  // Fetch entity records
+  const {
+    records,
+    loading: entityLoading,
+    error: entityError,
+    fetchByName,
+  } = useEntityRecords();
+  // Fetch entity data when Action Center data is available
+  useEffect(() => {
+    if (hasActionCenterData && formData.entityName) {
+      fetchByName(formData.entityName as string);
+    }
+  }, [hasActionCenterData, formData.entityName, fetchByName]);
+  const handleRemarksChange = (value: string) => {
+    updateField('remarks', value);
+  };
+  const handleComplete = (outcome: string) => {
+    completeTask(outcome);
+  };
   return (
-    <div className="min-h-screen bg-background p-6">
-      <div className="max-w-2xl mx-auto space-y-6">
-        {/* Preview mode indicator (when not in Action Center) */}
-        {!hasActionCenterData && (
-          <Alert className="border-yellow-200 bg-yellow-50 dark:bg-yellow-950 dark:border-yellow-800">
-            <Beaker className="h-4 w-4 text-yellow-600" />
-            <AlertTitle className="text-yellow-800 dark:text-yellow-200">Preview Mode</AlertTitle>
-            <AlertDescription className="text-yellow-700 dark:text-yellow-300">
-              Showing initial data. In Action Center, real task data will be displayed.
-            </AlertDescription>
-          </Alert>
-        )}
-
-        {/* Header */}
-        <div className="flex items-center gap-4">
-          <div className="h-12 w-12 rounded-lg bg-primary flex items-center justify-center">
-            <FileCheck className="h-6 w-6 text-primary-foreground" />
+    <div className="min-h-screen bg-background">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="py-8 md:py-10 lg:py-12">
+          {/* Preview mode indicator */}
+          {!hasActionCenterData && (
+            <Alert className="mb-6 border-yellow-200 bg-yellow-50 dark:bg-yellow-950 dark:border-yellow-800">
+              <Beaker className="h-4 w-4 text-yellow-600" />
+              <AlertTitle className="text-yellow-800 dark:text-yellow-200">
+                Preview Mode
+              </AlertTitle>
+              <AlertDescription className="text-yellow-700 dark:text-yellow-300">
+                Showing sample data. In Action Center, real task data will be displayed.
+              </AlertDescription>
+            </Alert>
+          )}
+          {/* Header */}
+          <div className="mb-8">
+            <div className="flex items-center gap-4 mb-4">
+              <div className="h-12 w-12 rounded-lg bg-primary flex items-center justify-center">
+                <FileText className="h-6 w-6 text-primary-foreground" />
+              </div>
+              <div>
+                <h1 className="text-3xl font-bold text-foreground">
+                  Document Review Hub
+                </h1>
+                <p className="text-muted-foreground">
+                  Review documents and entity data to make informed decisions
+                </p>
+              </div>
+            </div>
+            {/* Read-only notice */}
+            {isReadOnly && (
+              <Alert className="border-blue-200 bg-blue-50 dark:bg-blue-950 dark:border-blue-800">
+                <AlertCircle className="h-4 w-4 text-blue-600" />
+                <AlertTitle className="text-blue-800 dark:text-blue-200">
+                  Read Only
+                </AlertTitle>
+                <AlertDescription className="text-blue-700 dark:text-blue-300">
+                  This task has been completed and cannot be modified.
+                </AlertDescription>
+              </Alert>
+            )}
           </div>
-          <div>
-            <h1 className="text-2xl font-bold">
-              {taskData?.title || 'Loan Application Review'}
-            </h1>
-            <p className="text-muted-foreground">
-              Review the information and provide your decision
-            </p>
+          {/* Main Content - Tabbed Interface */}
+          <Tabs defaultValue="documents" className="space-y-6">
+            <TabsList className="grid w-full grid-cols-3">
+              <TabsTrigger value="documents" className="flex items-center gap-2">
+                <FileText className="h-4 w-4" />
+                Documents
+              </TabsTrigger>
+              <TabsTrigger value="entity-data" className="flex items-center gap-2">
+                <Database className="h-4 w-4" />
+                Entity Data
+              </TabsTrigger>
+              <TabsTrigger value="review" className="flex items-center gap-2">
+                <MessageSquare className="h-4 w-4" />
+                Review
+              </TabsTrigger>
+            </TabsList>
+            {/* Documents Tab */}
+            <TabsContent value="documents" className="space-y-4">
+              {documentsError && (
+                <Alert>
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>
+                    Failed to load documents: {documentsError}
+                  </AlertDescription>
+                </Alert>
+              )}
+              {!hasActionCenterData && (
+                <Alert className="border-gray-200 bg-gray-50">
+                  <AlertDescription>
+                    Document preview will be available when connected to Action Center.
+                  </AlertDescription>
+                </Alert>
+              )}
+              {documents.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {documents.map((document, index) => (
+                    <DocumentViewer
+                      key={document.path || index}
+                      document={document}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-12 text-muted-foreground">
+                  <FileText className="h-16 w-16 mx-auto mb-4 opacity-50" />
+                  <p className="text-lg font-medium mb-2">No Documents</p>
+                  <p>No document paths provided for review</p>
+                </div>
+              )}
+            </TabsContent>
+            {/* Entity Data Tab */}
+            <TabsContent value="entity-data">
+              <EntityDataTable
+                records={records}
+                loading={entityLoading}
+                error={entityError}
+                entityName={formData.entityName as string || 'Unknown Entity'}
+              />
+            </TabsContent>
+            {/* Review Tab */}
+            <TabsContent value="review">
+              <ReviewSection
+                formData={formData}
+                isReadOnly={isReadOnly}
+                onRemarksChange={handleRemarksChange}
+                onComplete={handleComplete}
+              />
+            </TabsContent>
+          </Tabs>
+          {/* Footer */}
+          <div className="mt-12 pt-8 border-t border-border text-center text-sm text-muted-foreground">
+            © Powered by UiPath
           </div>
         </div>
-
-        {/* Read-only notice for completed tasks */}
-        {isReadOnly && (
-          <Alert>
-            <AlertCircle className="h-4 w-4" />
-            <AlertTitle>Read Only</AlertTitle>
-            <AlertDescription>
-              This task has already been completed and cannot be modified.
-            </AlertDescription>
-          </Alert>
-        )}
-
-        {/* Inputs Section - Read-only data from automation */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Application Details</CardTitle>
-            <CardDescription>
-              Information provided by the automation
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <ReadOnlyField
-              label="Applicant Name"
-              value={formData.applicantName}
-            />
-            <ReadOnlyField
-              label="Loan Amount"
-              value={formData.loanAmount ? `$${Number(formData.loanAmount).toLocaleString()}` : undefined}
-            />
-            <ReadOnlyField
-              label="Credit Score"
-              value={formData.creditScore}
-            />
-          </CardContent>
-        </Card>
-
-        {/* Outputs Section - User must fill in */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Your Assessment</CardTitle>
-            <CardDescription>
-              Please provide the following information
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <ActionFormField
-              name="riskFactor"
-              label="Risk Factor"
-              type={VBDataType.Int32}
-              required={true}
-              readOnly={isReadOnly}
-              value={formData.riskFactor}
-              onChange={(value) => updateField('riskFactor', value)}
-              description="Enter a risk assessment value (1-10)"
-              placeholder="Enter risk factor"
-            />
-
-            <ActionFormField
-              name="reviewerComments"
-              label="Reviewer Comments"
-              type={VBDataType.String}
-              required={false}
-              readOnly={isReadOnly}
-              value={formData.reviewerComments}
-              onChange={(value) => updateField('reviewerComments', value)}
-              description="Add any notes about your decision"
-              placeholder="Enter your comments..."
-            />
-          </CardContent>
-        </Card>
-
-        {/* Outcomes Section */}
-        {!isReadOnly && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Decision</CardTitle>
-              <CardDescription>
-                Select an action to complete this task
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <OutcomeButtons
-                outcomes={['Approve', 'Reject']}
-                onOutcome={completeTask}
-                disabled={!isFormValid}
-              />
-              {!isFormValid && (
-                <p className="text-sm text-muted-foreground mt-3">
-                  Please fill in all required fields before submitting.
-                </p>
-              )}
-            </CardContent>
-          </Card>
-        )}
       </div>
     </div>
   );
 }
-
 export default ActionPage;

@@ -2,20 +2,45 @@
   "inputs": {
     "type": "object",
     "properties": {
-      "exampleInput": {
+      "bucketId": {
+        "type": "integer",
+        "required": true,
+        "description": "ID of the UiPath Storage Bucket containing documents"
+      },
+      "folderId": {
+        "type": "integer", 
+        "required": true,
+        "description": "ID of the folder within the bucket"
+      },
+      "path1": {
         "type": "string",
         "required": true,
-        "description": "Example input field from automation"
+        "description": "Path to the first document to review"
+      },
+      "path2": {
+        "type": "string",
+        "required": false,
+        "description": "Path to the second document to review"
+      },
+      "path3": {
+        "type": "string",
+        "required": false,
+        "description": "Path to the third document to review"
+      },
+      "entityName": {
+        "type": "string",
+        "required": true,
+        "description": "Name of the UiPath Data Fabric entity to display records from"
       }
     }
   },
   "outputs": {
     "type": "object",
     "properties": {
-      "exampleOutput": {
+      "remarks": {
         "type": "string",
         "required": true,
-        "description": "Example output field user must provide"
+        "description": "Reviewer's comments and feedback"
       }
     }
   },
@@ -28,11 +53,11 @@
     "properties": {
       "Approve": {
         "type": "string",
-        "description": "Approve the request"
+        "description": "Approve the reviewed documents and data"
       },
       "Reject": {
-        "type": "string",
-        "description": "Reject the request"
+        "type": "string", 
+        "description": "Reject the reviewed documents and data"
       }
     }
   }
