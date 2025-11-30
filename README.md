@@ -2,7 +2,7 @@
 
 A professional, enterprise-grade Action App designed to streamline human-in-the-loop document and data review processes within UiPath automation workflows. This application provides a consolidated interface for reviewers to efficiently examine various types of documents stored in UiPath Storage Buckets, analyze structured data from UiPath Data Fabric entities, and provide comprehensive feedback alongside approval or rejection decisions.
 
-[cloudflarebutton]
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/swati354/uipath-document-review-hub)
 
 ## Features
 
@@ -127,7 +127,7 @@ bun run preview
 
 ### Cloudflare Pages
 
-[cloudflarebutton]
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/swati354/uipath-document-review-hub)
 
 This application is configured for deployment on Cloudflare Pages:
 
