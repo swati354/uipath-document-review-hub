@@ -78,7 +78,8 @@ function updateWranglerJsonc() {
 
 function runSetupCommands() {
     const commands = [
-    "bun add react-pdf@^9.1.0"
+    "bun add react-pdf@^9.1.0",
+    "bun install hono"
 ];
     
     if (commands.length === 0) {
