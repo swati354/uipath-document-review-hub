@@ -77,7 +77,9 @@ function updateWranglerJsonc() {
 }
 
 function runSetupCommands() {
-    const commands = [];
+    const commands = [
+    "bun add react-pdf@^9.1.0"
+];
     
     if (commands.length === 0) {
         console.log('⊘ No setup commands to run');
